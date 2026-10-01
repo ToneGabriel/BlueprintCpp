@@ -12,7 +12,6 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
         # internal data
         self._project_name = ""
         self._project_path = ""
-        self._namespaces = set()
 
         # references
         self._logger_reference: ILogger = None
@@ -65,7 +64,7 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
     # ===========================================================================
     def open_new_project(self, name: str, path: str) -> None:
         if name == "" or path == "" or not Path(path).exists():
-            self.log_message("Invalid project name or path")
+            self.log_message(self, "Invalid project name or path")
         else:
             self._project_name = name
             self._project_path = path
@@ -121,29 +120,19 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
     # get_table_contents
 
 
-    def store_namespace(self, namespace: str) -> None:
-        self._namespaces.add(namespace)
-    # store_namespace
-
-
-    def remove_namespace(self, namespace: str) -> None:
-        self._namespaces.remove(namespace)
-    # remove_namespace
-
-
     # ===========================================================================
     # ITableManager functionality
     # ===========================================================================
     def get_namespaces(self) -> list[str]:
-        return list(self._namespaces)
+        return []
     # get_namespaces
 
 
     # ===========================================================================
     # ILoggerManager functionality
     # ===========================================================================
-    def log_message(self, message: str) -> None:
-        self._logger_reference.log_message(message)
+    def log_message(self, source: Any, message: str) -> None:
+        self._logger_reference.log_message(source, message)
     # log_message
 
 

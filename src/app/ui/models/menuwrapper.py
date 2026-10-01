@@ -84,7 +84,7 @@ class MenuWrapper(IMenu):
                 self._menubarUIPacket.menubar.setEnabled(False)
 
             case _:
-                self._manager_reference.log_message(f"Invalid state: {newState.name}")
+                self._manager_reference.log_message(self, f"Invalid state: {newState.name}")
     # set_state
 
 

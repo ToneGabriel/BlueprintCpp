@@ -6,10 +6,14 @@ from typing import Any
 __all__ = [
     "ApplicationState",
     "DisplayItemType",
-    "DisplayItemData"
+    "DisplayItemData",
+    "Visibility",
+    "Indirection",
+    "Boolean"
 ]
 
 
+# ==============================================================================
 class ApplicationState(Enum):
     INIT = auto()
     OPEN = auto()
@@ -17,6 +21,7 @@ class ApplicationState(Enum):
 # ApplicationState
 
 
+# ==============================================================================
 class DisplayItemType(Flag):
     # the order matters in appending tree items
     FOLDER      = auto()
@@ -33,11 +38,43 @@ class DisplayItemType(Flag):
 # DisplayItemType
 
 
+# ==============================================================================
 @dataclass
 class DisplayItemData:
     name: str
-    prefix: str
-    updateTreeDisplay: bool
     itemType: DisplayItemType
     data: dict[str, Any]
 # DisplayItemData
+
+
+# ==============================================================================
+class Visibility(Enum):
+    PUBLIC      = auto()
+    PROTECTED   = auto()
+    PRIVATE     = auto()
+
+    def __str__(self):
+        return self.name.lower()
+    # __str__
+
+
+# ==============================================================================
+class Indirection(Enum):
+    NONE        = ""
+    PPINTER     = "*"
+    REFERENCE   = "&"
+    UREFERENCE  = "&&"
+
+    def __str__(self):
+        return self.value
+    # __str__
+
+
+# ==============================================================================
+class Boolean(Enum):
+    TRUE    = True
+    FALSE   = False
+
+    def __str__(self):
+        return str(self.value)
+    # __str__

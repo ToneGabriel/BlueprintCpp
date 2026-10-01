@@ -1,13 +1,14 @@
 from PySide6.QtCore import Qt, QSignalBlocker
-from PySide6.QtWidgets import (QTreeWidgetItem, QTreeWidget, QStyle, QMenu)
+from PySide6.QtWidgets import (QTreeWidgetItem, QTreeWidget, QTreeWidgetItemIterator, QStyle, QMenu)
 
 from enum import Enum, Flag, auto
 from typing import Any, Type
 
-from app.ui.common import DisplayItemType, DisplayItemData, ApplicationState, TreeUIPacket
+from app.ui.common import DisplayItemType, DisplayItemData, ApplicationState, TreeUIPacket, Visibility, Indirection, Boolean
 from app.ui.interfaces import (ITree, ITreeManager)
 
 
+# ==============================================================================
 TREE_ITEM_ICON_STYLE_MAP = {
     DisplayItemType.FOLDER:         QStyle.SP_DirIcon,
     DisplayItemType.ENUM:           QStyle.SP_FileIcon,
@@ -20,13 +21,14 @@ TREE_ITEM_ICON_STYLE_MAP = {
 }
 
 
+# ==============================================================================
 _ITEM_NAME_ID       = 0
-_ITEM_PREFIX_ID     = 1
-_ITEM_TYPE_ID       = 2
+_ITEM_TYPE_ID       = 1
+_ITEM_NAMESPACE_ID  = 2
 _ITEM_DATA_ID       = 3
-_ITEM_NAMESPACE_ID  = 4
 
 
+# ==============================================================================
 class TreeWrapper(ITree):
     def __init__(self, uipacket: TreeUIPacket):
         self._uipacket = uipacket
@@ -85,7 +87,7 @@ class TreeWrapper(ITree):
                 self._uipacket.treeOptionsWidget.setEnabled(False)
 
             case _:
-                self._manager_reference.log_message(f"Invalid state: {newState.name}")
+                self._manager_reference.log_message(self, f"Invalid state: {newState.name}")
     # set_state
 
 
@@ -159,7 +161,7 @@ class TreeWrapper(ITree):
                             name: str,
                             itemType: DisplayItemType,
                             parentRequiredType: DisplayItemType,
-                            storeNamespace: bool = False
+                            storeReference: bool = False
     ) -> None:
         currentItem = self._uipacket.tree.currentItem()
         if currentItem is None:
@@ -167,7 +169,7 @@ class TreeWrapper(ITree):
 
         currentItemType = currentItem.data(0, Qt.UserRole + _ITEM_TYPE_ID)
         if currentItemType is not None and currentItemType not in parentRequiredType:
-            self._manager_reference.log_message(f"Object creation failed: {itemType.name}")
+            self._manager_reference.log_message(self, f"Object creation failed: {itemType.name}")
             return
 
         currentItemNamespace = currentItem.data(0, Qt.UserRole + _ITEM_NAMESPACE_ID)
@@ -177,16 +179,15 @@ class TreeWrapper(ITree):
         item = QTreeWidgetItem([name])
         itemNamespace = currentItemNamespace + "::" + name
 
-        item.setFlags(item.flags() | Qt.ItemIsEditable)
+        item.setFlags(item.flags()) # not added Qt.ItemIsEditable
         item.setIcon(0, self._uipacket.tree.style().standardIcon(TREE_ITEM_ICON_STYLE_MAP[itemType]))
         item.setData(0, Qt.UserRole + _ITEM_NAME_ID, name)
-        item.setData(0, Qt.UserRole + _ITEM_PREFIX_ID, "")
         item.setData(0, Qt.UserRole + _ITEM_TYPE_ID, itemType)
-        item.setData(0, Qt.UserRole + _ITEM_DATA_ID, {})
         item.setData(0, Qt.UserRole + _ITEM_NAMESPACE_ID, itemNamespace)
+        item.setData(0, Qt.UserRole + _ITEM_DATA_ID, self._create_default_tree_item_data())
 
-        if storeNamespace:
-            self._manager_reference.store_namespace(itemNamespace)
+        if storeReference:
+            pass
 
         # append the item at the end of the same type sublist
         indexToInsert = currentItem.childCount()
@@ -206,10 +207,9 @@ class TreeWrapper(ITree):
         parent = currentItem.parent()
 
         if parent is not None:
-            self._manager_reference.remove_namespace(currentItem.data(0, Qt.UserRole + _ITEM_NAMESPACE_ID))
             parent.removeChild(currentItem)
         else:
-            self._manager_reference.log_message(f"Cannot delete object: {currentItem.text(0)}")
+            self._manager_reference.log_message(self, f"Cannot delete object: {currentItem.text(0)}")
     # _delete_tree_object
 
 
@@ -255,21 +255,48 @@ class TreeWrapper(ITree):
         if previousItem:
             previousItemData = self._manager_reference.get_table_contents()
 
-            if previousItemData.updateTreeDisplay:
-                previousItem.setText(0, previousItemData.prefix + previousItemData.name)
-                previousItem.setData(0, Qt.UserRole + _ITEM_NAME_ID, previousItemData.name)
-                previousItem.setData(0, Qt.UserRole + _ITEM_PREFIX_ID, previousItemData.prefix)
+            # if previousItem.text(0) != previousItemData.name:
+            #     self._update_tree_namespaces()
 
+            previousItem.setText(0, previousItemData.name)
+            previousItem.setData(0, Qt.UserRole + _ITEM_NAME_ID, previousItemData.name)
             previousItem.setData(0, Qt.UserRole + _ITEM_DATA_ID, previousItemData.data)
 
         # Show data on current item
         if currentItem:
             currentItemData: DisplayItemData = DisplayItemData(name=currentItem.data(0, Qt.UserRole + _ITEM_NAME_ID),
-                                                               prefix=None,                 # placeholder
-                                                               updateTreeDisplay=False,     # placeholder
                                                                itemType=currentItem.data(0, Qt.UserRole + _ITEM_TYPE_ID),
                                                                data=currentItem.data(0, Qt.UserRole + _ITEM_DATA_ID))
             self._manager_reference.display_table_contents(currentItemData)
     # _on_tree_item_changed
 
+
+    def _update_tree_namespaces(self) -> None:
+        it = QTreeWidgetItemIterator(self._uipacket.tree)
+        while it.value():
+            item = it.value()
+            parent = item.parent()
+
+            print(item.text(0))
+            it += 1
+    # _update_tree_namespaces
+
+
+    def _create_default_tree_item_data(self) -> dict[str, Any]:
+        data = {
+            "description"   : "",
+            "type"          : "void",
+            "visibility"    : Visibility.PUBLIC,
+            "indirection"   : Indirection.NONE,
+            "virtual"       : Boolean.FALSE,
+            "const"         : Boolean.FALSE,
+            "volatile"      : Boolean.FALSE,
+            "immutable"     : Boolean.FALSE,
+            "noexcept"      : Boolean.FALSE,
+            "override"      : Boolean.FALSE,
+            "default"       : ""
+        }
+
+        return data
+    # _create_default_tree_item_data
 # TreeWrapper

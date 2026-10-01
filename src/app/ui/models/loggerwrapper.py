@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import (QTextEdit)
 
 from datetime import datetime
+from typing import Any
 
 from app.ui.common import ApplicationState, LoggerUIPacket
 from app.ui.interfaces import ILogger, ILoggerManager
@@ -34,9 +35,10 @@ class LoggerWrapper(ILogger):
     # ===========================================================================
     # ILogger functionality
     # ===========================================================================
-    def log_message(self, message: str) -> None:
+    def log_message(self, source: Any, message: str) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        self._uipacket.logger.append(f"[{timestamp}] - {message}")
+        name = source.__class__.__name__
+        self._uipacket.logger.append(f"[{timestamp}] - {name} - {message}")
     # _log_message
 
 
