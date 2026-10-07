@@ -7,11 +7,13 @@ from app.ui.interfaces import IMenu, IMenuManager
 
 class MenuWrapper(IMenu):
     def __init__(self,
+                 name: str,
                  menubarUIPacket: MenubarUIPacket,
                  newProjectDialogUIPacket: NewProjectDialogUIPacket,
                  closeProjectDialogUIPacket: CloseProjectDialogUIPacket,
                  helpDialogUIPacket: HelpDialogUIPacket
     ):
+        self._name = name
         self._menubarUIPacket = menubarUIPacket
         self._newProjectDialogUIPacket = newProjectDialogUIPacket
         self._closeProjectDialogUIPacket = closeProjectDialogUIPacket
@@ -47,6 +49,11 @@ class MenuWrapper(IMenu):
 
         self._newProjectDialogUIPacket.browseButton.clicked.connect(self._browse_new_project_folder)
     # __init__
+
+
+    def __str__(self):
+        return self._name
+    # __str__
 
 
     # ===========================================================================

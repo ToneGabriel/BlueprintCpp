@@ -8,13 +8,19 @@ from app.ui.interfaces import ITable, ITableManager
 
 
 class TableWrapper(ITable):
-    def __init__(self, uipacket: TableUIPacket):
+    def __init__(self, name: str, uipacket: TableUIPacket):
+        self._name = name
         self._uipacket = uipacket
 
         self._manager_reference: ITableManager = None
 
         self._current_display_data: DisplayItemData = None
     # __init__
+
+
+    def __str__(self):
+        return self._name
+    # __str__
 
 
     # ===========================================================================

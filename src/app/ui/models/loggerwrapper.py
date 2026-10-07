@@ -8,11 +8,17 @@ from app.ui.interfaces import ILogger, ILoggerManager
 
 
 class LoggerWrapper(ILogger):
-    def __init__(self, uipacket: LoggerUIPacket):
+    def __init__(self, name: str, uipacket: LoggerUIPacket):
+        self._name = name
         self._uipacket = uipacket
 
         self._manager_reference = None
     # __init__
+
+
+    def __str__(self):
+        return self._name
+    # __str__
 
 
     # ===========================================================================
@@ -37,7 +43,7 @@ class LoggerWrapper(ILogger):
     # ===========================================================================
     def log_message(self, source: Any, message: str) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        name = source.__class__.__name__
+        name = str(source)
         self._uipacket.logger.append(f"[{timestamp}] - {name} - {message}")
     # _log_message
 

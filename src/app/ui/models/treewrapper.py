@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt, QSignalBlocker
-from PySide6.QtWidgets import (QTreeWidgetItem, QTreeWidget, QTreeWidgetItemIterator, QStyle, QMenu)
+from PySide6.QtWidgets import (QTreeWidgetItem, QTreeWidget, QTreeWidgetItemIterator, QStyle, QMenu, QAbstractItemView)
 
 from enum import Enum, Flag, auto
 from typing import Any, Type
@@ -30,13 +30,15 @@ _ITEM_DATA_ID       = 3
 
 # ==============================================================================
 class TreeWrapper(ITree):
-    def __init__(self, uipacket: TreeUIPacket):
+    def __init__(self, name: str, uipacket: TreeUIPacket):
+        self._name = name
         self._uipacket = uipacket
         self._tree_menu = QMenu(self._uipacket.tree)
 
         self._manager_reference: ITreeManager = None
 
         # initialization
+        self._uipacket.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self._uipacket.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self._uipacket.tree.customContextMenuRequested.connect(self._show_tree_context_menu)
         self._uipacket.tree.currentItemChanged.connect(self._on_tree_item_changed)
@@ -48,7 +50,6 @@ class TreeWrapper(ITree):
         self._uipacket.pushButtonDown.setIcon(self._uipacket.tree.style().standardIcon(QStyle.SP_ArrowDown))
 
         createSubmenu = self._tree_menu.addMenu("Create...")
-        self._tree_menu.addAction("Delete", self._delete_tree_object)
 
         createSubmenu.addAction("Folder",       self._create_folder_tree_object)
         createSubmenu.addAction("Class",        self._create_class_tree_object)
@@ -58,7 +59,16 @@ class TreeWrapper(ITree):
         createSubmenu.addAction("Member",       self._create_member_tree_object)
         createSubmenu.addAction("Method",       self._create_method_tree_object)
         createSubmenu.addAction("Parameter",    self._create_parameter_tree_object)
+
+        self._tree_menu.addAction("Delete", self._delete_tree_object)
+        self._tree_menu.addAction("Copy", None)
+        self._tree_menu.addAction("Paste", None)
     # __init__
+
+
+    def __str__(self):
+        return self._name
+    # __str__
 
 
     # ===========================================================================

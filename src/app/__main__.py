@@ -116,16 +116,24 @@ def main() -> None:
 
 
 def main_ui() -> None:
-    manager = ui.AppManager()
-
     env     = ui.UiEnvironment()
-    menu    = ui.MenuWrapper(env.get_menubar_uipacket(),
+
+    manager = ui.AppManager("Manager")
+
+    menu    = ui.MenuWrapper("Menu Bar",
+                             env.get_menubar_uipacket(),
                              env.get_new_project_dialog_uipacket(),
                              env.get_close_project_dialog_uipacket(),
                              env.get_help_dialog_uipacket())
-    logger  = ui.LoggerWrapper(env.get_logger_uipacket())
-    tree    = ui.TreeWrapper(env.get_tree_uipacket())
-    table   = ui.TableWrapper(env.get_table_uipacket())
+
+    logger  = ui.LoggerWrapper("Log Window",
+                               env.get_logger_uipacket())
+
+    tree    = ui.TreeWrapper("Project Tree",
+                             env.get_tree_uipacket())
+
+    table   = ui.TableWrapper("Properties Table",
+                              env.get_table_uipacket())
 
     manager.set_logger_reference(logger)
     manager.set_menu_reference(menu)

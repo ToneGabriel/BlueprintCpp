@@ -8,7 +8,9 @@ from app.ui.interfaces import (ILogger, ITree, ITable, IMenu,
 
 
 class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    # Note: ILoggerManager is the last because the rest inherit from it
-    def __init__(self):
+    def __init__(self, name: str):
+        self._name = name
+
         # internal data
         self._project_name = ""
         self._project_path = ""
@@ -20,6 +22,11 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
         self._menu_reference: IMenu = None
         self._qt_root_reference: IQtRoot = None
     # __init__
+
+
+    def __str__(self):
+        return self._name
+    # __str__
 
 
     # ===========================================================================
