@@ -2,6 +2,7 @@ from enum import Enum, Flag, auto
 from dataclasses import dataclass
 from typing import Any
 from functools import total_ordering
+from xml.etree import ElementTree
 
 from PySide6.QtWidgets import QTreeWidgetItem
 from PySide6.QtCore import Qt
@@ -57,15 +58,12 @@ class LogLevel(Enum):
 class DisplayItemType(Flag):
     # the order matters in appending tree items
     FOLDER      = auto()
-
     ENUM        = auto()
     INTERFACE   = auto()
     CLASS       = auto()
-
     INHERITANCE = auto()
     MEMBER      = auto()
     METHOD      = auto()
-
     PARAMETER   = auto()
 
     def __str__(self):
@@ -96,7 +94,7 @@ class Visibility(Enum):
 # ==============================================================================
 class Indirection(Enum):
     NONE        = ""
-    PPINTER     = "*"
+    POINTER     = "*"
     REFERENCE   = "&"
     UREFERENCE  = "&&"
 

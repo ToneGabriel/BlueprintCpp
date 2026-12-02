@@ -12,7 +12,7 @@ class Visibility(Enum):
 # ==============================================================================
 class Indirection(Enum):
     NONE        = ""
-    PPINTER     = "*"
+    POINTER     = "*"
     REFERENCE   = "&"
     UREFERENCE  = "&&"
 
