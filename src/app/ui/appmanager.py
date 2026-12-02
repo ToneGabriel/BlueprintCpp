@@ -91,7 +91,7 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
 
     def save_project(self) -> None:
         # TODO: implement
-        pass
+        self._tree_reference.refresh()
     # save_project
 
 

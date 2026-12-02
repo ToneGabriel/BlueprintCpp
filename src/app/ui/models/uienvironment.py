@@ -63,7 +63,9 @@ class UiEnvironment(IQtRoot):
 
 
     def get_logger_uipacket(self) -> LoggerUIPacket:
-        return LoggerUIPacket(logger=self._main_window_widgets.loggTextWindow)
+        return LoggerUIPacket(logger=self._main_window_widgets.logTextWindow,
+                              clearButton=self._main_window_widgets.clearLogsButton,
+                              loglevelDropdown=self._main_window_widgets.loglevelDropdown)
     # get_logger_uipacket
 
 

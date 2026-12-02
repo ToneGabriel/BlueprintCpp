@@ -16,11 +16,12 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QIcon, QImage, QKeySequence, QLinearGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
-from PySide6.QtWidgets import (QApplication, QFrame, QHeaderView, QLayout,
-    QMainWindow, QMenu, QMenuBar, QPushButton,
-    QSizePolicy, QSpacerItem, QSplitter, QStatusBar,
-    QTableWidget, QTableWidgetItem, QTextEdit, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
+    QHeaderView, QLayout, QMainWindow, QMenu,
+    QMenuBar, QPushButton, QSizePolicy, QSpacerItem,
+    QSplitter, QStatusBar, QTableWidget, QTableWidgetItem,
+    QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+    QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -112,12 +113,32 @@ class Ui_MainWindow(object):
         self.propertiesTable.horizontalHeader().setStretchLastSection(True)
         self.propertiesTable.verticalHeader().setVisible(False)
         self.verticalSplitter.addWidget(self.horizontalSplitter)
-        self.loggTextWindow = QTextEdit(self.verticalSplitter)
-        self.loggTextWindow.setObjectName(u"loggTextWindow")
-        self.loggTextWindow.setFrameShape(QFrame.Shape.StyledPanel)
-        self.loggTextWindow.setFrameShadow(QFrame.Shadow.Sunken)
-        self.loggTextWindow.setReadOnly(True)
-        self.verticalSplitter.addWidget(self.loggTextWindow)
+        self.loggerOptionsWidget = QWidget(self.verticalSplitter)
+        self.loggerOptionsWidget.setObjectName(u"loggerOptionsWidget")
+        self.loggerOptionsWidget.setMaximumSize(QSize(16777215, 45))
+        self.horizontalLayout = QHBoxLayout(self.loggerOptionsWidget)
+        self.horizontalLayout.setObjectName(u"horizontalLayout")
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.horizontalLayout.addItem(self.horizontalSpacer)
+
+        self.clearLogsButton = QPushButton(self.loggerOptionsWidget)
+        self.clearLogsButton.setObjectName(u"clearLogsButton")
+
+        self.horizontalLayout.addWidget(self.clearLogsButton)
+
+        self.loglevelDropdown = QComboBox(self.loggerOptionsWidget)
+        self.loglevelDropdown.setObjectName(u"loglevelDropdown")
+
+        self.horizontalLayout.addWidget(self.loglevelDropdown)
+
+        self.verticalSplitter.addWidget(self.loggerOptionsWidget)
+        self.logTextWindow = QTextEdit(self.verticalSplitter)
+        self.logTextWindow.setObjectName(u"logTextWindow")
+        self.logTextWindow.setFrameShape(QFrame.Shape.StyledPanel)
+        self.logTextWindow.setFrameShadow(QFrame.Shadow.Sunken)
+        self.logTextWindow.setReadOnly(True)
+        self.verticalSplitter.addWidget(self.logTextWindow)
 
         self.centralWidgetVerticalLayout.addWidget(self.verticalSplitter)
 
@@ -175,6 +196,13 @@ class Ui_MainWindow(object):
         ___qtablewidgetitem.setText(QCoreApplication.translate("MainWindow", u"Properties", None))
         ___qtablewidgetitem1 = self.propertiesTable.horizontalHeaderItem(1)
         ___qtablewidgetitem1.setText(QCoreApplication.translate("MainWindow", u"Values", None))
+#if QT_CONFIG(tooltip)
+        self.clearLogsButton.setToolTip(QCoreApplication.translate("MainWindow", u"<html><head/><body><p>Clear log window</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.clearLogsButton.setText(QCoreApplication.translate("MainWindow", u"Clear", None))
+#if QT_CONFIG(tooltip)
+        self.loglevelDropdown.setToolTip(QCoreApplication.translate("MainWindow", u"Change log level", None))
+#endif // QT_CONFIG(tooltip)
         self.menuFile.setTitle(QCoreApplication.translate("MainWindow", u"File", None))
         self.menuOptions.setTitle(QCoreApplication.translate("MainWindow", u"Options", None))
         self.menuHelp.setTitle(QCoreApplication.translate("MainWindow", u"Help", None))

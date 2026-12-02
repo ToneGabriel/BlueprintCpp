@@ -13,6 +13,9 @@ class ITree(IState):
     def clear(self) -> None:...
 
     @abstractmethod
+    def refresh(self) -> None:...
+
+    @abstractmethod
     def get_type_references(self) -> list[TreeReference]:...
 
 # ITree

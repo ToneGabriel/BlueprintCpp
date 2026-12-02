@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QTextEdit, QMenuBar, QTreeWidget, QTableWidget, QDialog, QPushButton, QLineEdit, QWidget
+from PySide6.QtWidgets import QTextEdit, QMenuBar, QTreeWidget, QTableWidget, QDialog, QPushButton, QLineEdit, QWidget, QComboBox
 from PySide6.QtGui import QAction
 
 from dataclasses import dataclass
@@ -33,6 +33,8 @@ class TableUIPacket:
 @dataclass
 class LoggerUIPacket:
     logger: QTextEdit
+    clearButton: QPushButton
+    loglevelDropdown: QComboBox
 # LoggerUIPacket
 
 

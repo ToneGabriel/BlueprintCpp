@@ -19,9 +19,17 @@ class LoggerWrapper(ILogger):
     def __init__(self, name: str, uipacket: LoggerUIPacket):
         self._name = name
         self._uipacket = uipacket
-        self._log_level = LogLevel.INFO
 
         self._manager_reference = None
+
+        # Initialization
+        self._uipacket.clearButton.clicked.connect(self._clear_logs)
+
+        for val in LogLevel:
+            self._uipacket.loglevelDropdown.addItem(str(val), val)
+
+        index = self._uipacket.loglevelDropdown.findData(LogLevel.INFO)
+        self._uipacket.loglevelDropdown.setCurrentIndex(index)
     # __init__
 
 
@@ -63,13 +71,8 @@ class LoggerWrapper(ILogger):
     # ===========================================================================
     # ILogger functionality
     # ===========================================================================
-    def set_log_level(self, level: LogLevel) -> None:
-        self._log_level = level
-    # set_log_level
-
-
     def log_message(self, source: Any, message: str, level: LogLevel) -> None:
-        if level <= self._log_level:
+        if level <= self._uipacket.loglevelDropdown.currentData():
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
             cursor = self._uipacket.logger.textCursor()
@@ -83,8 +86,8 @@ class LoggerWrapper(ILogger):
     # _log_message
 
 
-    def clear_logs(self) -> None:
+    def _clear_logs(self) -> None:
         self._uipacket.logger.clear()
-    # clear_logs
+    # _clear_logs
 
 # LoggerWrapper

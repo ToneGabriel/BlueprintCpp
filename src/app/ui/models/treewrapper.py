@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtWidgets import (QTreeWidgetItem, QTreeWidget, QTreeWidgetItemIterator, QStyle, QMenu, QAbstractItemView)
 
-import sys
+import sys, time
 from enum import Enum, Flag, auto
 from typing import Any, Type
 
@@ -41,7 +41,7 @@ class TreeWrapper(ITree):
         # initialization
         self._uipacket.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self._uipacket.tree.setContextMenuPolicy(Qt.CustomContextMenu)
-        self._uipacket.tree.invisibleRootItem().setData(0, Qt.UserRole, self._create_default_tree_item_data(DisplayItemType.FOLDER, ""))
+        self._uipacket.tree.invisibleRootItem().setData(0, Qt.UserRole, self._create_default_tree_item_data(DisplayItemType.FOLDER, "ROOT"))
         self._uipacket.tree.customContextMenuRequested.connect(self._show_tree_context_menu)
         self._uipacket.tree.currentItemChanged.connect(self._on_tree_item_changed)
 
@@ -123,6 +123,13 @@ class TreeWrapper(ITree):
     # clear_tree
 
 
+    def refresh(self) -> None:
+        current = self._uipacket.tree.currentItem()
+        self._refresh_tree_recursive(self._uipacket.tree.invisibleRootItem())
+        self._uipacket.tree.setCurrentItem(current)
+    # refresh
+
+
     def get_type_references(self) -> list[TreeReference]:
         return list(self._reference_set)
     # get_type_references
@@ -131,6 +138,17 @@ class TreeWrapper(ITree):
     # ===========================================================================
     # Helpers
     # ===========================================================================
+    def _refresh_tree_recursive(self, item: QTreeWidgetItem) -> None:
+        # Set current item
+        self._manager_reference.log_message(self, f"Refreshing item: {item.data(0, Qt.UserRole).name}", LogLevel.TRACE)
+        self._uipacket.tree.setCurrentItem(item)
+
+        # Process children
+        for i in range(item.childCount()):
+            self._refresh_tree_recursive(item.child(i))
+    # _refresh_tree_recursive
+
+
     def _show_tree_context_menu(self, position) -> None:
         self._tree_menu.exec(self._uipacket.tree.mapToGlobal(position))
     # _show_tree_context_menu
