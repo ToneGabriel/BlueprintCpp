@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import QTextEdit, QMenuBar, QStyle, QDialog, QFileDialog
 from PySide6.QtGui import QAction, QKeySequence
 
-from app.ui.common import ApplicationState, MenubarUIPacket, NewProjectDialogUIPacket, CloseProjectDialogUIPacket, HelpDialogUIPacket
+from app.ui.common import ApplicationState, MenubarUIPacket, NewProjectDialogUIPacket, CloseProjectDialogUIPacket, HelpDialogUIPacket, LogLevel
 from app.ui.interfaces import IMenu, IMenuManager
 
 
@@ -91,7 +91,11 @@ class MenuWrapper(IMenu):
                 self._menubarUIPacket.menubar.setEnabled(False)
 
             case _:
-                self._manager_reference.log_message(self, f"Invalid state: {newState.name}")
+                # should never reach
+                self._manager_reference.log_message(self, f"Invalid state: {newState}", LogLevel.TRACE)
+                return
+
+        self._manager_reference.log_message(self, f"New state entered: {newState}", LogLevel.TRACE)
     # set_state
 
 

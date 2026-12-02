@@ -1,16 +1,25 @@
-from PySide6.QtWidgets import (QTextEdit)
-
 from datetime import datetime
 from typing import Any
 
-from app.ui.common import ApplicationState, LoggerUIPacket
+from PySide6.QtGui import QTextCharFormat, QColor, QTextCursor
+
+from app.ui.common import ApplicationState, LoggerUIPacket, LogLevel
 from app.ui.interfaces import ILogger, ILoggerManager
+
+
+_COLORS = {
+    LogLevel.ERROR:     QColor("red"),
+    LogLevel.WARNING:   QColor("orange"),
+    LogLevel.INFO:      QColor("blue"),
+    LogLevel.TRACE:     QColor("gray")
+}
 
 
 class LoggerWrapper(ILogger):
     def __init__(self, name: str, uipacket: LoggerUIPacket):
         self._name = name
         self._uipacket = uipacket
+        self._log_level = LogLevel.INFO
 
         self._manager_reference = None
     # __init__
@@ -34,17 +43,43 @@ class LoggerWrapper(ILogger):
     # ===========================================================================
     def set_state(self, newState: ApplicationState) -> None:
         # logger will always be active
-        return
+
+        match newState:
+            case ApplicationState.INIT:
+                pass
+            case ApplicationState.OPEN:
+                pass
+            case ApplicationState.BUSY:
+                pass
+            case _:
+                # should never reach
+                self._manager_reference.log_message(self, f"Invalid state: {newState}", LogLevel.TRACE)
+                return
+
+        self._manager_reference.log_message(self, f"New state entered: {newState}", LogLevel.TRACE)
     # set_state
 
 
     # ===========================================================================
     # ILogger functionality
     # ===========================================================================
-    def log_message(self, source: Any, message: str) -> None:
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        name = str(source)
-        self._uipacket.logger.append(f"[{timestamp}] - {name} - {message}")
+    def set_log_level(self, level: LogLevel) -> None:
+        self._log_level = level
+    # set_log_level
+
+
+    def log_message(self, source: Any, message: str, level: LogLevel) -> None:
+        if level <= self._log_level:
+            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+            cursor = self._uipacket.logger.textCursor()
+            cursor.movePosition(QTextCursor.End)
+
+            fmt = QTextCharFormat()
+            fmt.setForeground(_COLORS[level])
+
+            cursor.insertText(f"[{timestamp}] - {level} - {source} - {message}\n", fmt)
+            self._uipacket.logger.setTextCursor(cursor)
     # _log_message
 
 

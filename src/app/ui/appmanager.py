@@ -1,7 +1,7 @@
 from typing import Any
 from pathlib import Path
 
-from app.ui.common import ApplicationState, DisplayItemType, DisplayItemData
+from app.ui.common import ApplicationState, DisplayItemType, DisplayItemData, LogLevel, TreeReference
 from app.ui.interfaces import (ILogger, ITree, ITable, IMenu,
                                ILoggerManager, ITreeManager, ITableManager, IMenuManager,
                                IQtRoot)
@@ -130,16 +130,16 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
     # ===========================================================================
     # ITableManager functionality
     # ===========================================================================
-    def get_namespaces(self) -> list[str]:
-        return []
-    # get_namespaces
+    def get_type_references(self) -> list[TreeReference]:
+        return self._tree_reference.get_type_references()
+    # get_type_references
 
 
     # ===========================================================================
     # ILoggerManager functionality
     # ===========================================================================
-    def log_message(self, source: Any, message: str) -> None:
-        self._logger_reference.log_message(source, message)
+    def log_message(self, source: Any, message: str, level: LogLevel = LogLevel.INFO) -> None:
+        self._logger_reference.log_message(source, message, level)
     # log_message
 
 
