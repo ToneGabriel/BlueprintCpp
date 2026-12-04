@@ -127,7 +127,7 @@ class TreeReference:
         current = self._reference
 
         while current is not None:
-            names.append(current.data(0, Qt.UserRole).name)
+            names.append(current.data(0, Qt.UserRole).data.name)
             current = current.parent()
 
         names.append("")    # take root into account (places :: at the start of the namespace)

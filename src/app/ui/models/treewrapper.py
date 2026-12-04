@@ -28,6 +28,17 @@ _INT_MAX = sys.maxsize
 
 
 # ==============================================================================
+class _DataNode:
+    def __init__(self, data: DisplayItemData = None):
+        self.data: DisplayItemData | None = data
+        self.parent: _DataNode | None = None
+        self.children: list[_DataNode] = []
+    # __init__
+
+# _DataNode
+
+
+# ==============================================================================
 class TreeWrapper(ITree):
     def __init__(self, name: str, uipacket: TreeUIPacket):
         self._name = name
@@ -37,11 +48,13 @@ class TreeWrapper(ITree):
         self._manager_reference: ITreeManager = None
 
         self._reference_set: set[TreeReference] = set()
+        self._root_data_node: _DataNode = _DataNode(self._create_default_tree_item_data(DisplayItemType.FOLDER, "ROOT"))
+        self._hard_refresh_flag: bool = False
 
         # initialization
         self._uipacket.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self._uipacket.tree.setContextMenuPolicy(Qt.CustomContextMenu)
-        self._uipacket.tree.invisibleRootItem().setData(0, Qt.UserRole, self._create_default_tree_item_data(DisplayItemType.FOLDER, "ROOT"))
+        self._uipacket.tree.invisibleRootItem().setData(0, Qt.UserRole, self._root_data_node)
         self._uipacket.tree.customContextMenuRequested.connect(self._show_tree_context_menu)
         self._uipacket.tree.currentItemChanged.connect(self._on_tree_item_changed)
 
@@ -113,7 +126,8 @@ class TreeWrapper(ITree):
     def create_root(self, name: str) -> None:
         self._create_tree_object(name,
                                  DisplayItemType.FOLDER,
-                                 DisplayItemType.FOLDER
+                                 DisplayItemType.FOLDER,
+                                 True
                                  )
     # create_root
 
@@ -125,8 +139,13 @@ class TreeWrapper(ITree):
 
     def refresh(self) -> None:
         current = self._uipacket.tree.currentItem()
-        self._refresh_tree_recursive(self._uipacket.tree.invisibleRootItem())
+        root = self._uipacket.tree.invisibleRootItem()
+
+        self._uipacket.tree.setCurrentItem(root)
+        self._refresh_tree_recursive(root)
         self._uipacket.tree.setCurrentItem(current)
+
+        self._hard_refresh_flag = False
     # refresh
 
 
@@ -138,17 +157,6 @@ class TreeWrapper(ITree):
     # ===========================================================================
     # Helpers
     # ===========================================================================
-    def _refresh_tree_recursive(self, item: QTreeWidgetItem) -> None:
-        # Set current item
-        self._manager_reference.log_message(self, f"Refreshing item: {item.data(0, Qt.UserRole).name}", LogLevel.TRACE)
-        self._uipacket.tree.setCurrentItem(item)
-
-        # Process children
-        for i in range(item.childCount()):
-            self._refresh_tree_recursive(item.child(i))
-    # _refresh_tree_recursive
-
-
     def _show_tree_context_menu(self, position) -> None:
         self._tree_menu.exec(self._uipacket.tree.mapToGlobal(position))
     # _show_tree_context_menu
@@ -241,23 +249,25 @@ class TreeWrapper(ITree):
     def _create_tree_object(self,
                             itemName: str,
                             itemType: DisplayItemType,
-                            parentRequiredType: DisplayItemType
+                            parentRequiredType: DisplayItemType,
+                            isRootLevel: bool = False
     ) -> None:
         currentItem = self._uipacket.tree.currentItem()
-        if currentItem is None:
+        if currentItem is None or isRootLevel:
             currentItem = self._uipacket.tree.invisibleRootItem()
 
-        currentItemData: DisplayItemData = currentItem.data(0, Qt.UserRole)
+        currentItemData: DisplayItemData = currentItem.data(0, Qt.UserRole).data
         currentItemType = currentItemData.display_type
 
         if currentItemType is not None and currentItemType not in parentRequiredType:
             self._manager_reference.log_message(self, f"Cannot create object of type: {itemType} under object of type: {currentItemType}", LogLevel.ERROR)
             return
 
+        itemDataNode = _DataNode(self._create_default_tree_item_data(itemType, itemName))
         item = QTreeWidgetItem([itemName])
         item.setFlags(item.flags()) # not added Qt.ItemIsEditable
         item.setIcon(0, self._uipacket.tree.style().standardIcon(_TREE_ITEM_ICON_STYLE_MAP[itemType]))
-        item.setData(0, Qt.UserRole, self._create_default_tree_item_data(itemType, itemName))
+        item.setData(0, Qt.UserRole, itemDataNode)
 
         if itemType in DisplayItemType.CLASS | DisplayItemType.INTERFACE | DisplayItemType.ENUM:
             self._register_reference(item)
@@ -265,8 +275,8 @@ class TreeWrapper(ITree):
         # append the item at the end of the same type sublist
         indexToInsert = currentItem.childCount()
         for i in range(currentItem.childCount()):
-            currentItemChildData: DisplayItemData = currentItem.child(i).data(0, Qt.UserRole)
-            if currentItemChildData.display_type > itemType:
+            currentItemChildDataNode: _DataNode = currentItem.child(i).data(0, Qt.UserRole)
+            if currentItemChildDataNode.data.display_type > itemType:
                 indexToInsert = i
                 break
 
@@ -278,6 +288,7 @@ class TreeWrapper(ITree):
 
     def _delete_tree_object(self) -> None:
         self._delete_tree_object_recursive(self._uipacket.tree.currentItem())
+        self._hard_refresh_flag = True
     # _delete_tree_object
 
 
@@ -290,14 +301,14 @@ class TreeWrapper(ITree):
             self._delete_tree_object_recursive(child)
 
         parent = item.parent()
-        itemData: DisplayItemData = item.data(0, Qt.UserRole)
+        itemDataNode: _DataNode = item.data(0, Qt.UserRole)
 
         if parent:
-            self._manager_reference.log_message(self, f"Deleting object: {itemData.name}")
+            self._manager_reference.log_message(self, f"Deleting object: {itemDataNode.data.name}")
             self._unregister_reference(item)
             parent.removeChild(item)
         else:
-            self._manager_reference.log_message(self, f"Cannot delete object: {itemData.name}", LogLevel.ERROR)
+            self._manager_reference.log_message(self, f"Cannot delete object: {itemDataNode.data.name}", LogLevel.ERROR)
     # _delete_tree_object_recursive
 
 
@@ -311,7 +322,7 @@ class TreeWrapper(ITree):
             return  # top-level item
 
         index = parent.indexOfChild(item)
-        itemData: DisplayItemData = item.data(0, Qt.UserRole)
+        itemDataNode: _DataNode = item.data(0, Qt.UserRole)
 
         # block signals to tree so that item change callback is not executed
         with QSignalBlocker(self._uipacket.tree):
@@ -319,12 +330,12 @@ class TreeWrapper(ITree):
 
             # move within the same type sublist
             while (offset > 0 and index < parent.childCount()
-                and parent.child(index).data(0, Qt.UserRole).display_type == itemData.display_type):
+                and parent.child(index).data(0, Qt.UserRole).data.display_type == itemDataNode.data.display_type):
                 index += 1
                 offset -= 1
 
             while (offset < 0 and index > 0
-                and parent.child(index - 1).data(0, Qt.UserRole).display_type == itemData.display_type):
+                and parent.child(index - 1).data(0, Qt.UserRole).data.display_type == itemDataNode.data.display_type):
                 index -= 1
                 offset += 1
 
@@ -337,15 +348,44 @@ class TreeWrapper(ITree):
         # Save data for previous item
         if previousItem:
             previousItemData = self._manager_reference.get_table_contents()
-
-            previousItem.setData(0, Qt.UserRole, previousItemData)
+            previousItem.data(0, Qt.UserRole).data = previousItemData
             previousItem.setText(0, previousItemData.name)
 
         # Show data on current item
         if currentItem:
-            currentItemData: DisplayItemData = currentItem.data(0, Qt.UserRole)
+            currentItemData: DisplayItemData = currentItem.data(0, Qt.UserRole).data
             self._manager_reference.display_table_contents(currentItemData)
     # _on_tree_item_changed
+
+
+    def _print_data_tree(self, node: _DataNode, level: int = 0) -> None:
+        print("  " * level + str(node.data.name))
+
+        for child in node.children:
+            self._print_data_tree(child, level + 1)
+    # _print_data_tree
+
+
+    def _refresh_tree_recursive(self, item: QTreeWidgetItem) -> None:
+        itemDataNode: _DataNode = item.data(0, Qt.UserRole)
+        itemDataNode.parent = None
+        itemDataNode.children.clear()
+
+        self._manager_reference.log_message(self, f"Refreshing item: {itemDataNode.data.name}", LogLevel.TRACE)
+
+        # Force data update
+        if self._hard_refresh_flag:
+            self._uipacket.tree.setCurrentItem(item)
+
+        # Set data node parent and children
+        if item.parent():
+            itemDataNode.parent = item.parent().data(0, Qt.UserRole)
+
+        # Process children
+        for i in range(item.childCount()):
+            itemDataNode.children.append(item.child(i).data(0, Qt.UserRole))
+            self._refresh_tree_recursive(item.child(i))
+    # _refresh_tree_recursive
 
 
     def _register_reference(self, item: QTreeWidgetItem) -> None:
