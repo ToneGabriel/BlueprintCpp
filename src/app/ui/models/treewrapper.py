@@ -149,8 +149,8 @@ class TreeWrapper(ITree):
     # refresh
 
 
-    def get_type_references(self) -> list[TreeReference]:
-        return list(self._reference_set)
+    def get_type_references(self) -> set[TreeReference]:
+        return self._reference_set
     # get_type_references
 
 

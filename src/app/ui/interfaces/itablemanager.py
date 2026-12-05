@@ -7,6 +7,6 @@ from .iloggermanager import ILoggerManager
 
 class ITableManager(ILoggerManager):
     @abstractmethod
-    def get_type_references(self) -> list[TreeReference]:...
+    def get_type_references(self) -> set[TreeReference]:...
 
 # ITableManager

@@ -130,7 +130,7 @@ class AppManager(ITreeManager, ITableManager, IMenuManager, ILoggerManager):    
     # ===========================================================================
     # ITableManager functionality
     # ===========================================================================
-    def get_type_references(self) -> list[TreeReference]:
+    def get_type_references(self) -> set[TreeReference]:
         return self._tree_reference.get_type_references()
     # get_type_references
 

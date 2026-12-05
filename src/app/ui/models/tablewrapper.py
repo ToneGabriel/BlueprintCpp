@@ -7,6 +7,13 @@ from app.ui.common import DisplayItemType, ApplicationState, TableUIPacket, Disp
 from app.ui.interfaces import ITable, ITableManager
 
 
+# ==============================================================================
+_VISIBILITY_SET     = set(Visibility)
+_INDIRECTION_SET    = set(Indirection)
+_BOOLEAN_SET        = set(Boolean)
+
+
+# ==============================================================================
 class TableWrapper(ITable):
     def __init__(self, name: str, uipacket: TableUIPacket):
         self._name = name
@@ -70,40 +77,44 @@ class TableWrapper(ITable):
 
             case DisplayItemType.INHERITANCE:
                 ret.name                = str(self._get_dropdown_table_row_data(1)) # transform type into text
-                ret.internal_data_type  = self._get_dropdown_table_row_data(1)                
-                ret.visibility          = self._get_dropdown_table_row_data(2)
-                ret.virtual             = self._get_dropdown_table_row_data(3)
+                ret.internal_data_type  = self._get_dropdown_table_row_data(1)
+                ret.custom_data_type    = self._get_line_table_row_data(2)
+                ret.visibility          = self._get_dropdown_table_row_data(3)
+                ret.virtual             = self._get_dropdown_table_row_data(4)
 
             case DisplayItemType.MEMBER:
                 ret.name                = self._get_line_table_row_data(1)
                 ret.description         = self._get_text_table_row_data(2)
                 ret.visibility          = self._get_dropdown_table_row_data(3)
                 ret.internal_data_type  = self._get_dropdown_table_row_data(4)
-                ret.indirection         = self._get_dropdown_table_row_data(5)
-                ret.const               = self._get_dropdown_table_row_data(6)
-                ret.volatile            = self._get_dropdown_table_row_data(7)
-                ret.default_value       = self._get_line_table_row_data(8)
+                ret.custom_data_type    = self._get_line_table_row_data(5)
+                ret.indirection         = self._get_dropdown_table_row_data(6)
+                ret.const               = self._get_dropdown_table_row_data(7)
+                ret.volatile            = self._get_dropdown_table_row_data(8)
+                ret.default_value       = self._get_line_table_row_data(9)
 
             case DisplayItemType.METHOD:
                 ret.name                = self._get_line_table_row_data(1)
                 ret.description         = self._get_text_table_row_data(2)
                 ret.visibility          = self._get_dropdown_table_row_data(3)
                 ret.internal_data_type  = self._get_dropdown_table_row_data(4)
-                ret.indirection         = self._get_dropdown_table_row_data(5)
-                ret.const               = self._get_dropdown_table_row_data(6)
-                ret.volatile            = self._get_dropdown_table_row_data(7)
-                ret.immutable           = self._get_dropdown_table_row_data(8)
-                ret.noexcept            = self._get_dropdown_table_row_data(9)
-                ret.override            = self._get_dropdown_table_row_data(10)
+                ret.custom_data_type    = self._get_line_table_row_data(5)
+                ret.indirection         = self._get_dropdown_table_row_data(6)
+                ret.const               = self._get_dropdown_table_row_data(7)
+                ret.volatile            = self._get_dropdown_table_row_data(8)
+                ret.immutable           = self._get_dropdown_table_row_data(9)
+                ret.noexcept            = self._get_dropdown_table_row_data(10)
+                ret.override            = self._get_dropdown_table_row_data(11)
 
             case DisplayItemType.PARAMETER:
                 ret.name                = self._get_line_table_row_data(1)
                 ret.description         = self._get_text_table_row_data(2)
                 ret.internal_data_type  = self._get_dropdown_table_row_data(3)
-                ret.indirection         = self._get_dropdown_table_row_data(4)
-                ret.const               = self._get_dropdown_table_row_data(5)
-                ret.volatile            = self._get_dropdown_table_row_data(6)
-                ret.default_value       = self._get_line_table_row_data(7)
+                ret.custom_data_type    = self._get_line_table_row_data(4)
+                ret.indirection         = self._get_dropdown_table_row_data(5)
+                ret.const               = self._get_dropdown_table_row_data(6)
+                ret.volatile            = self._get_dropdown_table_row_data(7)
+                ret.default_value       = self._get_line_table_row_data(8)
 
             case _:
                 # should never reach
@@ -116,69 +127,73 @@ class TableWrapper(ITable):
     def display_contents(self, dataToDisplay: DisplayItemData) -> None:
         self._current_display_data = dataToDisplay
 
-        typeList = self._manager_reference.get_type_references()
+        typeReferenceSet = self._manager_reference.get_type_references()
 
         match dataToDisplay.display_type:
             case DisplayItemType.FOLDER:
                 self._initialise_table_row_count(2)
 
-                self._create_line_table_row(0, "Overview",  str(dataToDisplay.display_type), True)
-                self._create_line_table_row(1, "Name",      dataToDisplay.name)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type), True)
+                self._create_line_table_row(1,      "Name",                 dataToDisplay.name)
 
             case DisplayItemType.CLASS | DisplayItemType.INTERFACE | DisplayItemType.ENUM:
                 self._initialise_table_row_count(3)
 
-                self._create_line_table_row(0,  "Overview",     str(dataToDisplay.display_type), True)
-                self._create_line_table_row(1,  "Name",         dataToDisplay.name)
-                self._create_text_table_row(2,  "Description",  dataToDisplay.description)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type), True)
+                self._create_line_table_row(1,      "Name",                 dataToDisplay.name)
+                self._create_text_table_row(2,      "Description",          dataToDisplay.description)
 
             case DisplayItemType.INHERITANCE:
-                self._initialise_table_row_count(4)
+                self._initialise_table_row_count(5)
 
-                self._create_line_table_row(0,              "Overview",                         str(dataToDisplay.display_type), True)
-                self._create_dropdown_table_row(1, True,    "Type",         typeList,           dataToDisplay.internal_data_type)
-                self._create_dropdown_table_row(2, False,   "Visibility",   list(Visibility),   dataToDisplay.visibility)
-                self._create_dropdown_table_row(3, False,   "Is Virtual",   list(Boolean),      dataToDisplay.virtual)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type),    True)
+                self._create_dropdown_table_row(1,  "Type",                 dataToDisplay.internal_data_type,   typeReferenceSet,   True)
+                self._create_line_table_row(2,      "Custom Type",          dataToDisplay.custom_data_type)
+                self._create_dropdown_table_row(3,  "Visibility",           dataToDisplay.visibility,           _VISIBILITY_SET,    False)
+                self._create_dropdown_table_row(4,  "Is Virtual",           dataToDisplay.virtual,              _BOOLEAN_SET,       False)
 
             case DisplayItemType.MEMBER:
-                self._initialise_table_row_count(9)
+                self._initialise_table_row_count(10)
 
-                self._create_line_table_row(0,              "Overview",                         str(dataToDisplay.display_type), True)
-                self._create_line_table_row(1,              "Name",                             dataToDisplay.name)
-                self._create_text_table_row(2,              "Description",                      dataToDisplay.description)
-                self._create_dropdown_table_row(3, False,   "Visibility",   list(Visibility),   dataToDisplay.visibility)
-                self._create_dropdown_table_row(4, True,    "Type",         typeList,           dataToDisplay.internal_data_type)
-                self._create_dropdown_table_row(5, False,   "Indirection",  list(Indirection),  dataToDisplay.indirection)
-                self._create_dropdown_table_row(6, False,   "Is Const",     list(Boolean),      dataToDisplay.const)
-                self._create_dropdown_table_row(7, False,   "Is Volatile",  list(Boolean),      dataToDisplay.volatile)
-                self._create_line_table_row(8,              "Default Value",                    dataToDisplay.default_value)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type), True)
+                self._create_line_table_row(1,      "Name",                 dataToDisplay.name)
+                self._create_text_table_row(2,      "Description",          dataToDisplay.description)
+                self._create_dropdown_table_row(3,  "Visibility",           dataToDisplay.visibility,           _VISIBILITY_SET,    False)
+                self._create_dropdown_table_row(4,  "Type",                 dataToDisplay.internal_data_type,   typeReferenceSet,   True)
+                self._create_line_table_row(5,      "Custom Type",          dataToDisplay.custom_data_type)
+                self._create_dropdown_table_row(6,  "Indirection",          dataToDisplay.indirection,          _INDIRECTION_SET,   False)
+                self._create_dropdown_table_row(7,  "Is Const",             dataToDisplay.const,                _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(8,  "Is Volatile",          dataToDisplay.volatile,             _BOOLEAN_SET,       False)
+                self._create_line_table_row(9,      "Default Value",        dataToDisplay.default_value)
 
             case DisplayItemType.METHOD:
-                self._initialise_table_row_count(11)
+                self._initialise_table_row_count(12)
 
-                self._create_line_table_row(0,              "Overview",                                 str(dataToDisplay.display_type), True)
-                self._create_line_table_row(1,              "Name",                                     dataToDisplay.name)
-                self._create_text_table_row(2,              "Description",                              dataToDisplay.description)
-                self._create_dropdown_table_row(3, False,   "Visibility",           list(Visibility),   dataToDisplay.visibility)
-                self._create_dropdown_table_row(4, True,    "Return Type",          typeList,           dataToDisplay.internal_data_type)
-                self._create_dropdown_table_row(5, False,   "Return Indirection",   list(Indirection),  dataToDisplay.indirection)
-                self._create_dropdown_table_row(6, False,   "Return Is Const",      list(Boolean),      dataToDisplay.const)
-                self._create_dropdown_table_row(7, False,   "Return Is Volatile",   list(Boolean),      dataToDisplay.volatile)
-                self._create_dropdown_table_row(8, False,   "Is Immutable",         list(Boolean),      dataToDisplay.immutable)
-                self._create_dropdown_table_row(9, False,   "Is Noexcept",          list(Boolean),      dataToDisplay.noexcept)
-                self._create_dropdown_table_row(10, False,  "Is Overriden",         list(Boolean),      dataToDisplay.override)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type), True)
+                self._create_line_table_row(1,      "Name",                 dataToDisplay.name)
+                self._create_text_table_row(2,      "Description",          dataToDisplay.description)
+                self._create_dropdown_table_row(3,  "Visibility",           dataToDisplay.visibility,           _VISIBILITY_SET,    False)
+                self._create_dropdown_table_row(4,  "Return Type",          dataToDisplay.internal_data_type,   typeReferenceSet,   True)
+                self._create_line_table_row(5,      "Return Custom Type",   dataToDisplay.custom_data_type)
+                self._create_dropdown_table_row(6,  "Return Indirection",   dataToDisplay.indirection,          _INDIRECTION_SET,   False)
+                self._create_dropdown_table_row(7,  "Return Is Const",      dataToDisplay.const,                _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(8,  "Return Is Volatile",   dataToDisplay.volatile,             _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(9,  "Is Immutable",         dataToDisplay.immutable,            _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(10, "Is Noexcept",          dataToDisplay.noexcept,             _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(11, "Is Overriden",         dataToDisplay.override,             _BOOLEAN_SET,       False)
 
             case DisplayItemType.PARAMETER:
-                self._initialise_table_row_count(8)
+                self._initialise_table_row_count(9)
 
-                self._create_line_table_row(0,              "Overview",                         str(dataToDisplay.display_type), True)
-                self._create_line_table_row(1,              "Name",                             dataToDisplay.name)
-                self._create_text_table_row(2,              "Description",                      dataToDisplay.description)
-                self._create_dropdown_table_row(3, True,    "Type",         typeList,           dataToDisplay.internal_data_type)
-                self._create_dropdown_table_row(4, False,   "Indirection",  list(Indirection),  dataToDisplay.indirection)
-                self._create_dropdown_table_row(5, False,   "Is Const",     list(Boolean),      dataToDisplay.const)
-                self._create_dropdown_table_row(6, False,   "Is Volatile",  list(Boolean),      dataToDisplay.volatile)
-                self._create_line_table_row(7,              "Default Value",                    dataToDisplay.default_value)
+                self._create_line_table_row(0,      "Overview",             str(dataToDisplay.display_type), True)
+                self._create_line_table_row(1,      "Name",                 dataToDisplay.name)
+                self._create_text_table_row(2,      "Description",          dataToDisplay.description)
+                self._create_dropdown_table_row(3,  "Type",                 dataToDisplay.internal_data_type,   typeReferenceSet,   True)
+                self._create_line_table_row(4,      "Custom Type",          dataToDisplay.custom_data_type)
+                self._create_dropdown_table_row(5,  "Indirection",          dataToDisplay.indirection,          _INDIRECTION_SET,   False)
+                self._create_dropdown_table_row(6,  "Is Const",             dataToDisplay.const,                _BOOLEAN_SET,       False)
+                self._create_dropdown_table_row(7,  "Is Volatile",          dataToDisplay.volatile,             _BOOLEAN_SET,       False)
+                self._create_line_table_row(8,      "Default Value",        dataToDisplay.default_value)
 
             case _:
                 # should never reach
@@ -189,7 +204,7 @@ class TableWrapper(ITable):
 
 
     def clear(self) -> None:
-        self._clear_table_contents()
+        self._initialise_table_row_count(0)
     # clear
 
 
@@ -197,17 +212,10 @@ class TableWrapper(ITable):
     # Helpers
     # ===========================================================================
     def _initialise_table_row_count(self, count: int) -> None:
-        if self._uipacket.table.rowCount() > 0:
-            self._clear_table_contents()
-
+        self._uipacket.table.clearContents()
+        self._uipacket.table.setRowCount(0) # force proper table cell resize
         self._uipacket.table.setRowCount(count)
     # _initialise_table_row_count
-
-
-    def _clear_table_contents(self) -> None:
-        self._uipacket.table.clearContents()
-        self._uipacket.table.setRowCount(0)
-    # _clear_table_contents
 
 
     def _create_text_table_row(self, row: int, title: str, dataToSet: str) -> None:
@@ -243,7 +251,7 @@ class TableWrapper(ITable):
     # _get_line_table_row_data
 
 
-    def _create_dropdown_table_row(self, row, isSearchable: bool, title: str, items: list[Any], dataToSet: Any) -> None:
+    def _create_dropdown_table_row(self, row: int, title: str, dataToSet: Any, items: set[Any], isSearchable: bool = False) -> None:
         label = QLabel(" " + title + " ")
         dropdown = QComboBox()
 

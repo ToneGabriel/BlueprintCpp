@@ -38,8 +38,9 @@ class UiEnvironment(IQtRoot):
         self._main_window_widgets.horizontalSplitter.setStretchFactor(1, 1) # tree options
         self._main_window_widgets.horizontalSplitter.setStretchFactor(2, 6) # editor
 
-        self._main_window_widgets.verticalSplitter.setStretchFactor(0, 3)   # horizontal splitter (tree + tree options + editor)
-        self._main_window_widgets.verticalSplitter.setStretchFactor(1, 1)   # logger
+        self._main_window_widgets.verticalSplitter.setStretchFactor(0, 6)   # horizontal splitter (tree + tree options + editor)
+        self._main_window_widgets.verticalSplitter.setStretchFactor(1, 1)   # logger options
+        self._main_window_widgets.verticalSplitter.setStretchFactor(2, 3)   # logger
 
         self._main_window_widgets.propertiesTable.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
     # __init__
